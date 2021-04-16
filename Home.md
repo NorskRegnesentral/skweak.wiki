@@ -16,16 +16,43 @@ As shown above, weak supervision with `skweak` is divided in several steps:
 
 ## Step 1: Preprocessing
 
-`skweak` expects all documents to be represented as SpaCy `Doc`. SpaCy documents are already tokenised, and often comes with a range of additional linguistic features such as POS tags, lemma, dependency relations etc. which may be useful when defining labelling functions.
 
-If you are not already familiar with SpaCy, here is a short example:
+## Step 2: Labelling functions
+
+Labelling functions are at the core of `skweak`. 
+
+### `base.SpanAnnotator` and `heuristics.FunctionAnnotator`
+
+The generic class for all labelling functions is `SpanAnnotator`. An flexible way to create a labelling function is to create a child class of `SpanAggregator`, and implement the method `find_spans(doc)`, like this:
+
 ```python
-import spacy
-nlp = spacy.load("en_core_web_md")   # We load an English-language model
+class MoneyDetector(base.SpanAggregator):
+    def __init__(self):
+        super(MoneyDetector, self).__init__("money_detector")
 
-doc = nlp("This is a just a test").
+    def find_spans(self, doc):
+        for i, tok in enumerate(doc[1:]):
+            if tok.text[0].isdigit() and tok.nbor(-1).is_currency:
+                yield (i-1,i+1, "MONEY")
+
+money_detector = MoneyDetector()
 ```
 
-See [Spacy: Model](https://spacy.io/modelss) for more information on available language packages. Note that:
-- If your language is not yet supported by SpaCy, you can use the multi-language model, which offers a decent tokenisation)
-- If you have a large number of documents, it is advised to run `docs = list(nlp.pipe(docs))` instead of calling on each document invividually, within a loop. 
+If the function to apply is relatively simple and stateless, one can also use `FunctionAnnotator` to accomplish the same thing:
+
+```python
+def money_detector_fun(doc):
+    for i, tok in enumerate(doc[1:]):
+        if tok.text[0].isdigit() and tok.nbor(-1).is_currency:
+            yield (i-1,i+1, "MONEY")
+
+money_detector = heuristics.FunctionAnnotator("money_detector", money_detector_fun)
+```
+
+In both cases, you can also specify a number of "incompatible labelling functions" (see `to_exclude` parameters) that should take precedence over the current function if their spans overlap with one another. For instance, if we were to add a function to detect entities of type `CARDINAL`, we may want to specify that we wish to skip numbers that were already labelled by `money_detector`, since the entity is then most likely a `MONEY`. 
+
+#### What about text classification?
+
+If you wish to apply `skweak` to text classification tasks (such as sentiment analysis), you create labelling functions in the exact same way: by creating spans associated with labels. The only difference is that the span corresponds to the full text you wish to classify (a sentence, a full document, etc.). 
+
+### `heuristics.TokenConstraintAnnotator`
