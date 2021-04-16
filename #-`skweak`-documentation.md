@@ -1,4 +1,3 @@
-# `skweak` documentation
 
 `skweak` a versatile, Python-based software toolkit enabling NLP developers to apply _weak supervision_ to a wide range of tasks, and in particular sequence labelling and text classification. Instead of labelling data points by hand, we define _labelling functions_ to automatically annotate text documents from the target domain. The results of those labelling functions are then aggregated into one single annotation layer using a generative model.
 
