@@ -14,45 +14,10 @@ As shown above, weak supervision with `skweak` is divided in several steps:
 - **Step 2**: Once the labelling functions have been applied to your corpus, we _aggregate_ their results in order to obtain a single, probabilistic annotation (instead of the multiple, possibly conflicting annotations from the labelling functions). This is done in `skweak` using a generative model that automatically estimates the relative accuracy and possible confuctions of each labelling function. 
 - **Step 3**: Finally, based on those aggregated labels, we train our final model. Step 2 gives us a labelled corpus that (probabilistically) aggregates the outputs of all labelling functions, and you can use this labelled data to estimate any kind of machine learning model.
 
-## Step 1: Preprocessing
+## [Start: Preprocessing](https://github.com/NorskRegnesentral/skweak/wiki/Start:-Preprocessing)
 
+## [Step 1: Labelling functions](https://github.com/NorskRegnesentral/skweak/wiki/Step-1:-Labelling-functions)
 
-## Step 2: Labelling functions
+## [Step 2: Aggregation](https://github.com/NorskRegnesentral/skweak/wiki/Step-2:-Aggregation)
 
-Labelling functions are at the core of `skweak`. 
-
-### `base.SpanAnnotator` and `heuristics.FunctionAnnotator`
-
-The generic class for all labelling functions is `SpanAnnotator`. An flexible way to create a labelling function is to create a child class of `SpanAggregator`, and implement the method `find_spans(doc)`, like this:
-
-```python
-class MoneyDetector(base.SpanAggregator):
-    def __init__(self):
-        super(MoneyDetector, self).__init__("money_detector")
-
-    def find_spans(self, doc):
-        for i, tok in enumerate(doc[1:]):
-            if tok.text[0].isdigit() and tok.nbor(-1).is_currency:
-                yield (i-1,i+1, "MONEY")
-
-money_detector = MoneyDetector()
-```
-
-If the function to apply is relatively simple and stateless, one can also use `FunctionAnnotator` to accomplish the same thing:
-
-```python
-def money_detector_fun(doc):
-    for i, tok in enumerate(doc[1:]):
-        if tok.text[0].isdigit() and tok.nbor(-1).is_currency:
-            yield (i-1,i+1, "MONEY")
-
-money_detector = heuristics.FunctionAnnotator("money_detector", money_detector_fun)
-```
-
-In both cases, you can also specify a number of "incompatible labelling functions" (see `to_exclude` parameters) that should take precedence over the current function if their spans overlap with one another. For instance, if we were to add a function to detect entities of type `CARDINAL`, we may want to specify that we wish to skip numbers that were already labelled by `money_detector`, since the entity is then most likely a `MONEY`. 
-
-#### What about text classification?
-
-If you wish to apply `skweak` to text classification tasks (such as sentiment analysis), you create labelling functions in the exact same way: by creating spans associated with labels. The only difference is that the span corresponds to the full text you wish to classify (a sentence, a full document, etc.). 
-
-### `heuristics.TokenConstraintAnnotator`
+## [Step 3: Final model](https://github.com/NorskRegnesentral/skweak/wiki/Step-3:-Final-model)
