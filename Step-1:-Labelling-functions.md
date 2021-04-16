@@ -14,9 +14,9 @@ class MoneyDetector(base.SpanAggregator):
         super(MoneyDetector, self).__init__("money_detector")
 
     def find_spans(self, doc):
-        for i, tok in enumerate(doc[1:]):
+        for tok in doc[1:]:
             if tok.text[0].isdigit() and tok.nbor(-1).is_currency:
-                yield (i-1,i+1, "MONEY")
+                yield tok.i-1, tok.i+1, "MONEY"
 
 money_detector = MoneyDetector()
 ```
@@ -26,10 +26,10 @@ money_detector = MoneyDetector()
 If the function to apply is relatively simple and stateless, one can also use `FunctionAnnotator` to accomplish the same thing:
 
 ```python
-def money_detector_fun(doc):
-    for i, tok in enumerate(doc[1:]):
-        if tok.text[0].isdigit() and tok.nbor(-1).is_currency:
-            yield (i-1,i+1, "MONEY")
+def money_detector(doc):
+   for tok in doc[1:]:
+      if tok.text[0].isdigit() and tok.nbor(-1).is_currency:
+          yield tok.i-1, tok.i+1, "MONEY"
 
 money_detector = heuristics.FunctionAnnotator("money_detector", money_detector_fun)
 ```
@@ -52,7 +52,8 @@ nnp_detector = TokenConstraintAnnotator("nnp_detector", lambda tok: tok.tag_ in 
 We can create a similar type of labelling function where the constraint is at the level of spans instead of tokens. This labelling function depends on having access to the result of another labelling function to generate candidate spans. For instance, once can use the result of the `nnp_detector` above, and add an additional constraint that the span must be more than two tokens:
 
 ```python
-multitoken_nnp_detector = SpanConstraintAnnotator("multitoken_nnp_detector", "nnp_detector", lambda span: len(span) > 1)
+multitoken_nnp_detector = SpanConstraintAnnotator("multitoken_nnp_detector", "nnp_detector", 
+                                                  lambda span: len(span) > 1)
 ```
 
 ### `heuristics.SpanEditorAnnotator`
@@ -78,19 +79,74 @@ The last type of heuristic we can incorporate is based on cue words in the vicin
 cue_words = ["say", "indicate", "reply", "claim", "declare", "tell", "answer", "listen"]
 VicinityAnnotator("money_detector2", cue_words, "nnp_detector", "PERSON", max_window=2)
 ```
-Of course, this labelling function will "fail" from time to time, as a company can sometimes also be the agent or patient of those verbs. But it is worth stressing that labelling functions do not need to be perfect and should be expected to yield incorrect predictions from time to time. The purpose of weak supervision is precisely to combine together a set of weaker/noisier supervision signals, leading to a form of denoising. As long as we also integrate other labelling functions to detect e.g. ORG, the aggregation model should be able to find out what is the most likely prediction based on the results of all functions, and the estimated accuracy of each.
+Of course, this labelling function will "fail" from time to time, as a company can sometimes be the agent or patient of those verbs. But it is worth stressing that labelling functions do not need to be perfect - the purpose of weak supervision is precisely to combine together a set of weaker/noisier supervision signals, leading to a form of denoising. As long as we also integrate other labelling functions to detect e.g. ORG, the aggregation model should be able to find out the most likely predictions based on the results of all functions, and the estimated accuracy of each.
 
 ### `gazetteers.GazetteerAnnotator`
 
 Another way to create labelling functions is by compiling lists of entities to detect. This is known in NLP as a *gazetteer*. `skweak` comes equipped with a gazetteer implementation that can scale to very large lists with several million entries. Technically, this is done by using a *trie* to efficiently search for all possible occurrences. 
 
-In practice, you 
+If you have a small list, the easiest is to create the trie directly, and then load it into the gazetteer:
+```python
+NAMES = [("Barack", "Obama"), ("Donald", "Trump"), ("Joe", "Biden")]
+trie = Trie(NAMES)
+lf3 = GazetteerAnnotator("presidents", {"PERSON":trie})
+```
+
+For larger lists, you can also store the entities in a JSON file (encoded as dictionary of lists, the key representing the labels), and use the method `extract_json_data` to automatically build the trie. 
+
+One optional argument in `GazetteerAnnotator` is whether you want to apply the gazetteer in case-sensitive or case-insensitive mode. In other words, if the Trie contains the word "Belgium", but the text contains the word "belgium", should we consider it a match or not? Case-sensitive modes generally give a higher precision, but a lower recall, while the opposite is true for the case-insensitive mode. A good idea is then to create two gazetteers (one in each possible mode) to get as much value as possible from the knowledge base.
+
 
 ### `spacy.ModelAnnotator`
 
+Labelling functions can also take the form of machine learning models. In principle, any machine learning model can be employed, as long we can implement the method `find_spans`. If your model takes the form of a Spacy NER model, it becomes even easier:
+
+```python
+spacy_model = spacy.ModelAnnotator("spacy",  "en_core_web_sm")
+```
+
 ### `spacy.TruecaseAnnotator`
 
-### `doclevel.DocumentHistoryAnnotator`
+Texts that are not properly cased can cause problems to neural NER models trained on "clean" texts. One variant of the model above applies a "truecasing" operation as a preprocessing step. This requires a JSON file containing the most common casing variants for a list of words. 
+
+```python
+form_frequencies = "data/form_frequencies.json"
+spacy_model2 = spacy.TruecaseAnnotator("spacy_truecase",  "en_core_web_sm", form_frequencies )
+```
 
 ### `doclevel.DocumentMajorityAnnotator`
 
+`skweak` also makes it possible to create document-level labelling functions that rely on the global document context. In particular, `skweak` includes a labelling function that takes advantage of *label consistency* within a document. Entities occurring multiple times through a document are highly likely to belong to the same category<sup>[1](#myfootnote1)</sup>.  For instance, while *Komatsu* may both refer to a Japanese town or a multinational corporation, a text including this mention will either be about the town or the company, but rarely both at the same time. 
+
+This label consistency can be exploited with the `DocumentMajorityAnnotator`. The labelling function starts with the prediction of another labelling function, and computes for each possible entity string the frequency of each label. The labelling function then selects the most common label, and predicts this label for every mention of this entity through the document.
+
+Which labelling function should be used to count the label frequencies? Ideally, we would like to take all labelling functions into account, which means we need to aggregate them. The easiest option is to use a `MajorityVoter` to quickly aggregate all labelling functions. Alternatively, one can also rely on the full generative model (see [Step 2](https://github.com/NorskRegnesentral/skweak/wiki/Step-2:-Aggregation)), but this means we need to fit the model twice (first without the document-level functions, and then with those functions included). 
+
+Here is an example of use: 
+
+```python
+maj_voter = MajorityVoter("doclevel_voter", ["LOCATION", "ORGANIZATION", "PERSON"])
+maj_voter.sources_to_avoid = ["doc_majority"] # We do not want the vote to include the results of doc_majority itself
+           
+doc_majority = DocumentMajorityAnnotator("doc_majority", "doclevel_voter",  ["LOCATION", "ORGANIZATION", "PERSON"])
+```
+
+As with gazetteers, `DocumentMajorityAnnotator` can be run in case-sensitive and case-insensitive mode (and we recommend you to create labelling functions for both modes). 
+
+
+### `doclevel.DocumentHistoryAnnotator`
+
+When introduced for the first time, named entities are often referred to in an explicit and univocal manner, while subsequent mentions (once the entity is a part of the focus structure) frequently rely on shorter references. For instance, the first mention of a person in a news article will typically use the full name of that person, while subsequent mentions may only rely on the person's last name. 
+
+This insight can also be exploited as part of a labelling function. Using `DocumentHistoryAnnotator`, we can propagate the labels from an entity's first mentions to all subsequent mentions within the same document. The use of this labelling function is very similar to the one above:
+
+```python
+maj_voter = MajorityVoter("doclevel_voter", ["ORGANIZATION", "PERSON"])
+maj_voter.sources_to_avoid = ["doc_history"] 
+           
+doc_history= DocumentHistoryAnnotator("doc_history", "doclevel_voter",  ["ORGANIZATION", "PERSON"])
+```
+
+***
+
+<a name="myfootnote1">1</a>: See V. Krishnan and C. D. Manning, "[An Effective Two-Stage Model for Exploiting Non-Local Dependencies in Named Entity Recognition](https://www.aclweb.org/anthology/P06-1141/index.html)", ACL 2006
