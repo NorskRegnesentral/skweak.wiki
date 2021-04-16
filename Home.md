@@ -22,4 +22,6 @@ As shown above, weak supervision with `skweak` is divided in several steps:
 
 ## [Step 3: Final model](https://github.com/NorskRegnesentral/skweak/wiki/Step-3:-Final-model)
 
-For more information, please have a look at our paper TODO.
+<br>
+
+If you wish to know more about `skweak` and how it relates to previous work on weak supervision, please have a look at our paper TODO.
