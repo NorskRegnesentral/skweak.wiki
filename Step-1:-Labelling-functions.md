@@ -1,7 +1,4 @@
 <br>
-
-## Step 1: Labelling functions
-
 Labelling functions are at the core of `skweak`.  They can be constructed in several ways. The key idea behind all labelling functions is that they take a `Doc` object as input, and returns a list of (token-level) spans with associated labels. For sequence labelling, the spans simply corresponds to the entities one wish to detect. For text classification tasks (such as sentiment analysis), the span corresponds to the full text you wish to classify (which may be a sentence, or perhaps the full document). 
 
 ### `base.SpanAnnotator`
