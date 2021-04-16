@@ -1,7 +1,4 @@
 <br>
-
-## Start: Preprocessing
-
 `skweak` expects all documents to be represented as SpaCy `Doc`. SpaCy documents are already tokenised, and often comes with a range of additional linguistic features such as POS tags, lemma, dependency relations etc. which may be useful when defining labelling functions. 
 
 Note that `skweak` requires Spacy 3.0 or above, as it takes advantage of various new functionalities introduced in v3. 
