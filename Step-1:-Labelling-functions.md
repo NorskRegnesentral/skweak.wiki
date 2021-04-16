@@ -144,6 +144,29 @@ maj_voter.sources_to_avoid = ["doc_history"]
 doc_history= DocumentHistoryAnnotator("doc_history", "doclevel_voter",  ["ORGANIZATION", "PERSON"])
 ```
 
+## Applying labelling functions
+
+Once all labelling functions are defined, you can apply them to your document. To apply a single labelling function to a document, you can simply run:
+```python
+annotator(doc)
+```
+which returns the same document, completed with the new annotations from the labelling function. To verify that your function worked correctly, you can inspect the content of `doc.spans["name_of_your_labelling_function"]`, which should contains the detect spans, along with their label (accessible via the attribute `label_`). 
+
+If you have defined many labelling functions (which you should), it is often easier to regroup them. This can be done using `CombinedAnnotator`. Simply add each labelling function:
+
+```python
+combined = CombinedAnnotator()
+combined.add_annotator(money_detector)
+...
+combined.add_annotator(doc_history)
+````
+
+You can then easily apply all labelling functions to a document. If you have many documents, it is also often faster to run:
+```python
+docs = combined.pipe(docs)
+```
+to apply all labelling functions to the full corpus.  Note the implementation of `pipe` is lazy. You can easily store such collections of documents using the `DocBin` format (see [previous section](https://github.com/NorskRegnesentral/skweak/wiki/Start:-Preprocessing)).
+
 ***
 
 <a name="myfootnote1">1</a>: See V. Krishnan and C. D. Manning, "[An Effective Two-Stage Model for Exploiting Non-Local Dependencies in Named Entity Recognition](https://www.aclweb.org/anthology/P06-1141/index.html)", ACL 2006
