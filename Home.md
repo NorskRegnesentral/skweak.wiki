@@ -1,5 +1,5 @@
 
-`skweak` a versatile, Python-based software toolkit enabling NLP developers to apply _weak supervision_ to a wide range of tasks, and in particular sequence labelling and text classification. Instead of labelling data points by hand, we define _labelling functions_ to automatically annotate text documents from the target domain. The results of those labelling functions are then aggregated into one single annotation layer using a generative model.
+`skweak` is a versatile, Python-based software toolkit enabling NLP developers to apply _weak supervision_ to a wide range of tasks, and in particular sequence labelling and text classification. Instead of labelling data points by hand, we define _labelling functions_ to automatically annotate text documents from the target domain. The results of those labelling functions are then aggregated into one single annotation layer using a generative model.
 
 <br>
 <p align="center">
@@ -11,7 +11,7 @@ As shown above, weak supervision with `skweak` is divided in several steps:
 
 ## [Start: Preprocessing](https://github.com/NorskRegnesentral/skweak/wiki/Start:-Preprocessing)
 
-We must first prepare the(unlabelled) corpus onto which the labelling functions will be applied.  `skweak` is build on top of [SpaCy](http://www.spacy.io), and operates with Spacy `Doc` objects, so you first need to convert your documents to `Doc` objects with `spacy`.
+We must first prepare the (unlabelled) corpus onto which the labelling functions will be applied.  `skweak` is build on top of [SpaCy](http://www.spacy.io), and operates with Spacy `Doc` objects, so you first need to convert your documents to `Doc` objects with `spacy`.
 
 ## [Step 1: Labelling functions](https://github.com/NorskRegnesentral/skweak/wiki/Step-1:-Labelling-functions)
 
