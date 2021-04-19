@@ -52,6 +52,16 @@ The emission and transition probabilities are then estimated through the Baum-We
 
 ![Generative model](https://raw.githubusercontent.com/NorskRegnesentral/skweak/main/data/model.PNG)
 
+Once the model is fit, the aggregation can be applied as usual, using:
+```python
+hmm(doc)
+```
+
+or (if you have many documents):
+```python
+docs = list(hmm.pipe(docs))
+```
+
 ### Weighting scheme
 
 By default, the aggregator takes into account all labelling functions applied for a given document in a uniform manner. But we sometimes wish to deliberately give a higher weight to a specific function, or exclude a labelling function from the aggregation (in order to e.g. perform ablation experiments). You can provide custom weights with the parameter `initial_weights`: 
