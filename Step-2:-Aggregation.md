@@ -34,14 +34,6 @@ voter(doc)
 
 And the result will be available in `doc.spans["name_of_aggregator"]`.
 
-### Labelling functions to consider
-
-By default, the aggregator takes into account all labelling functions that are specified for a given document. But we sometimes wish to deliberately exclude some labelling functions, for instance in order to perform ablation experiments. To ensure a labelling function is skipped, you can simply update the variables `sources_to_avoid`:
-
-```python
-voter.sources_to_avoid.append("function_name_to_skip_in_aggregation")
-```
-
 ### Generative model
 
 An important shortcoming of the `MajorityVoter` is that it treats all labelling functions in the same manner, ignoring the fact that those functions may exhibit very different precision/recall tradeoffs. A better approach is to rely on a `generative model` that automatically learns the relative accuracy and correlations of each labelling functions by comparing the results of labelling functions with each other. 
@@ -51,21 +43,26 @@ To create this model, simply create an `HMM` model (this also works for text cla
 hmm = HMM("hmm", labels=["PER", "LOC", "MISC", "ORG"], sequence_labelling=True)
 ```
 
-Contrary to the majority voter, the HMM model must be fit before it can be applied. The easiest is to first store all documents (after the labelling functions have been applied to them) in a `DocBin` file:
+Contrary to the majority voter, the HMM model must be fit before it can be applied. You can fit the model by providing it a collection of `Doc` (which must have already been annotated with your labelling functions): 
 ```python
-skweak.utils.docbin_writer(docs, "/path/to/file")
-hmm.fit("/path/to/file")
+hmm.fit(docs)
 ```
 
-The emission and transition probabilities are then estimated through the Baum-Welch algorithm, which a variant of EM that uses the forward-backward algorithm to compute the statistics for the expectation step. For efficient inference, skweak combines Python with C-compiled routines from the [hmmlearn](https://hmmlearn.readthedocs.io/) for parameter estimation and decoding. 
+The emission and transition probabilities are then estimated through the Baum-Welch algorithm, which a variant of EM that uses the forward-backward algorithm to compute the statistics for the expectation step. For efficient inference, `skweak` combines Python with C-compiled routines from the [hmmlearn](https://hmmlearn.readthedocs.io/) for parameter estimation and decoding. 
 
 ![Generative model](https://raw.githubusercontent.com/NorskRegnesentral/skweak/main/data/model.PNG)
 
-### Redundancy weights
+### Weighting scheme
 
-The emissions are of the basic HMM model are assumed to be independent of one another conditional on the latent label. But in practice, labelling functions are often correlated with one another. This is especially the case for labelling functions that are built from the output of other labelling functions. To capture those correlations, `skweak` has integrated a weighting scheme, such that labelling functions that are highly correlated with other sources get a lower weight. 
+By default, the aggregator takes into account all labelling functions applied for a given document in a uniform manner. But we sometimes wish to deliberately give a higher weight to a specific function, or exclude a labelling function from the aggregation (in order to e.g. perform ablation experiments). You can provide custom weights with the parameter `initial_weights`: 
 
-The strength of this weighting scheme is set by the variable `redundancy_weight`. A weight of 0 disables the weighting mechanism. 
+
+```python
+voter = MajorityVoter("maj_voter", labels=["PER", "LOC", "MISC", "ORG"], sequence_labelling=True, initial_weights={"good_lf:2.0, "lf_to_skip":1.0})
+```
+
+In addition, the HMM paper also adjusts the weights of each labelling function to capture the fact that labelling functions are often correlated with one another. This is especially the case for labelling functions that are built from the output of other labelling functions. This is done by computing the redundancy of each labelling function for a given label. The strength of this mechanism can be adjusted with the variable `redundancy_factor`. A value of 0 disables this computation.
+
 
 ### Probabilities
 
