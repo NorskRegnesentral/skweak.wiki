@@ -1,5 +1,10 @@
 <br>
-Labelling functions are at the core of `skweak`.  They can be constructed in several ways. The key idea behind all labelling functions is that they take a `Doc` object as input, and returns a list of (token-level) spans with associated labels. For sequence labelling, the spans simply corresponds to the entities one wish to detect. For text classification tasks (such as sentiment analysis), the span corresponds to the full text you wish to classify (which may be a sentence, or perhaps the full document). 
+
+Labelling functions are at the core of `skweak`.  They can be constructed in several ways. The key idea behind all labelling functions is that they take a `Doc` object as input, and returns a list of (token-level) spans with associated labels. 
+
+For sequence labelling, the spans simply corresponds to the entities one wish to detect. For text classification tasks (such as sentiment analysis), the span corresponds to the full text you wish to classify (which may be a sentence, or perhaps the full document). 
+
+## Building labelling functions
 
 ### `base.SpanAnnotator`
 
@@ -122,8 +127,8 @@ Which labelling function should be used to count the label frequencies? Ideally,
 Here is an example of use: 
 
 ```python
-maj_voter = MajorityVoter("doclevel_voter", ["LOCATION", "ORGANIZATION", "PERSON"])
-maj_voter.sources_to_avoid = ["doc_majority"] # We do not want the vote to include the results of doc_majority itself
+maj_voter = MajorityVoter("doclevel_voter", ["LOCATION", "ORGANIZATION", "PERSON"], 
+                          initial_weights={"doc_majority":0.0}) # We do not want to include doc_majority itself in the vote
            
 doc_majority = DocumentMajorityAnnotator("doc_majority", "doclevel_voter",  ["LOCATION", "ORGANIZATION", "PERSON"])
 ```
@@ -138,8 +143,8 @@ When introduced for the first time, named entities are often referred to in an e
 This insight can also be exploited as part of a labelling function. Using `DocumentHistoryAnnotator`, we can propagate the labels from an entity's first mentions to all subsequent mentions within the same document. The use of this labelling function is very similar to the one above:
 
 ```python
-maj_voter = MajorityVoter("doclevel_voter", ["ORGANIZATION", "PERSON"])
-maj_voter.sources_to_avoid = ["doc_history"] 
+maj_voter = MajorityVoter("doclevel_voter", ["ORGANIZATION", "PERSON"], 
+                           initial_weights={"doc_history":0.0})
            
 doc_history= DocumentHistoryAnnotator("doc_history", "doclevel_voter",  ["ORGANIZATION", "PERSON"])
 ```
@@ -152,7 +157,7 @@ annotator(doc)
 ```
 which returns the same document, completed with the new annotations from the labelling function. To verify that your function worked correctly, you can inspect the content of `doc.spans["name_of_your_labelling_function"]`, which should contains the detect spans, along with their label (accessible via the attribute `label_`). 
 
-If you have defined many labelling functions (which you should), it is often easier to regroup them. This can be done using `CombinedAnnotator`. Simply add each labelling function:
+If you have defined many labelling functions (which you should), it is often easier to regroup them. This can be done using `base.CombinedAnnotator`. Simply add each labelling function:
 
 ```python
 combined = CombinedAnnotator()
@@ -162,9 +167,11 @@ combined.add_annotator(doc_history)
 ````
 
 You can then easily apply all labelling functions to a document. If you have many documents, it is also often faster to run:
+
 ```python
-docs = combined.pipe(docs)
+docs = list(combined.pipe(docs))
 ```
+
 to apply all labelling functions to the full corpus.  Note the implementation of `pipe` is lazy. You can easily store such collections of documents using the `DocBin` format (see [previous section](https://github.com/NorskRegnesentral/skweak/wiki/Start:-Preprocessing)).
 
 ***
