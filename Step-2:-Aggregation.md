@@ -71,7 +71,7 @@ By default, the aggregator takes into account all labelling functions applied fo
 voter = MajorityVoter("maj_voter", labels=["PER", "LOC", "MISC", "ORG"], sequence_labelling=True, initial_weights={"good_lf:2.0, "lf_to_skip":1.0})
 ```
 
-In addition, the HMM paper also adjusts the weights of each labelling function to capture the fact that labelling functions are often correlated with one another. This is especially true for labelling functions that are built from the output of other labelling functions. To adjust the weights accordingly, `skweak` computes a measure of the redundancy of each labelling function for a given label, and decreases the weights of labelling functions as a proportion of their redundancy. The strength of this mechanism can be modified with the variable `redundancy_factor`. A value of 0 disables this computation.
+In addition, the HMM paper also adjusts the weights of each labelling function to capture the fact that labelling functions are sometimes correlated with one another. This is especially true for labelling functions that are built from the output of other labelling functions. To adjust the weights accordingly, `skweak` computes a measure of the redundancy of each labelling function for a given label, and decreases the weights of labelling functions as a proportion of their redundancy. The strength of this mechanism can be modified with the variable `redundancy_factor`. A value of 0 disables this computation.
 
 
 ### Probabilities
