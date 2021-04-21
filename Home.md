@@ -31,4 +31,6 @@ Finally, based on those aggregated labels, we train our final model. Step 2 give
 
 <br>
 
-If you wish to know more about `skweak` and how it relates to previous work on weak supervision, please have a look at our paper TODO.
+If you wish to know more about `skweak` and how it relates to previous work on weak supervision, please have a look at our paper: 
+
+Pierre Lison, Jeremy Barnes and Aliaksandr Hubin (2021), "[skweak: Weak Supervision Made Easy for NLP](http://arxiv.org/abs/2104.09683)", *arXiv:2104.09683*
