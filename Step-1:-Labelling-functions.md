@@ -79,7 +79,7 @@ The last type of heuristic we can incorporate is based on cue words in the vicin
 ```python
 # Typically, entities next to words like say/tell/listen etc. will be PERSON
 cue_words = ["say", "indicate", "reply", "claim", "declare", "tell", "answer", "listen"]
-VicinityAnnotator("money_detector2", cue_words, "nnp_detector", "PERSON", max_window=2)
+VicinityAnnotator("money_detector2", {word:"PERSON" for word in cue_words}, "nnp_detector", max_window=2)
 ```
 Of course, this labelling function will "fail" from time to time, as a company can sometimes be the agent or patient of those verbs. But it is worth stressing that labelling functions do not need to be perfect - the purpose of weak supervision is precisely to combine together a set of weaker/noisier supervision signals, leading to a form of denoising. As long as we also integrate other labelling functions to detect e.g. ORG, the aggregation model should be able to find out the most likely predictions based on the results of all functions, and the estimated accuracy of each.
 
