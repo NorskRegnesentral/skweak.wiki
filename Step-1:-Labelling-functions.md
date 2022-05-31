@@ -33,7 +33,7 @@ def money_detector(doc):
       if tok.text[0].isdigit() and tok.nbor(-1).is_currency:
           yield tok.i-1, tok.i+1, "MONEY"
 
-money_detector = heuristics.FunctionAnnotator("money_detector", money_detector_fun)
+money_detector = heuristics.FunctionAnnotator("money_detector", money_detector)
 ```
 
 In both cases, you can also specify a number of "incompatible labelling functions" (see `to_exclude` parameters) that should take precedence over the current function if their spans overlap with one another. For instance, if we were to add a function to detect entities of type `CARDINAL`, we may want to specify that we wish to skip numbers that were already labelled by `money_detector`, since the entity is then most likely a `MONEY`. 
