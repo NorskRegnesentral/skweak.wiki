@@ -65,7 +65,7 @@ Instead of specifying a constraint, we can provide as function an "editor" which
 ```python
 def transform_money_span(span):
     last_token = span[-1]
-    if last_token .n_rights and last_token.nbor(1).text in {"thousand, million, billion}
+    if last_token .n_rights and last_token.nbor(1).text in {"thousand", "million", "billion"}:
         return span.doc[span.start:span.end+1]
     else:
         return span
